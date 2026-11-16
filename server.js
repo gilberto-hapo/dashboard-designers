@@ -594,7 +594,7 @@ function buildTaskFromPostCard(card, cardDetail, calendarMetaById) {
 async function buildCalendarMetaMap({ writeToken }) {
   const [clients, calendarCards] = await Promise.all([
     fetchCardsClients({ writeToken }),
-    fetchAllGoalfyCardsInBoard({ boardId: CARDS_CALENDAR_BOARD_ID, writeToken }),
+    fetchAllCalendarBoardCards({ writeToken }),
   ]);
 
   const clientsById = new Map(clients.map((client) => [client.id, client]));
@@ -2033,21 +2033,21 @@ async function fetchCardsClients({ writeToken } = {}) {
   return inflightCardsClientsPromise;
 }
 
-async function fetchAllGoalfyCardsInBoard({ boardId, writeToken }) {
-  const cards = [];
-  let offset = 0;
-  const limit = 100;
+// Lista todos os cards do board de Calendários. NÃO usar
+// GET /cards/board/:id/filter: ele trunca em 100 cards e o offset=100 volta
+// vazio, então calendários novos sumiam do sistema quando o board passou de
+// 100 cards. GET /cards/phase/:phaseId devolve a fase inteira (sem paginação),
+// então buscamos as 3 fases em paralelo e juntamos.
+async function fetchAllCalendarBoardCards({ writeToken }) {
+  const phaseIds = Object.keys(CARDS_CALENDAR_PHASES);
+  const perPhase = await Promise.all(
+    phaseIds.map((phaseId) => goalfyApiFetch(`/cards/phase/${phaseId}`, { writeToken })),
+  );
 
-  while (true) {
-    const qs = new URLSearchParams({ limit: String(limit), offset: String(offset), search: '' });
-    const body = await goalfyApiFetch(`/cards/board/${boardId}/filter?${qs}`, { writeToken });
-    const page = body.cards || [];
-    cards.push(...page);
-    if (page.length < limit) break;
-    offset += limit;
-  }
-
-  return cards;
+  return perPhase.flatMap((body, index) => {
+    const list = Array.isArray(body) ? body : body?.cards || [];
+    return list.map((card) => ({ ...card, phaseId: card.phaseId || phaseIds[index] }));
+  });
 }
 
 async function findGoalfyCardInBoardByTitle({ boardId, title, writeToken }) {
@@ -2325,7 +2325,7 @@ app.post('/api/criar-cards/test-create-post', requireAuth, async (req, res) => {
 // manualmente na Goalfy (board pequeno hoje, custo de buscar sempre ao vivo
 // é baixo).
 async function fetchInboxCalendars({ writeToken }) {
-  const allCalendarCards = await fetchAllGoalfyCardsInBoard({ boardId: CARDS_CALENDAR_BOARD_ID, writeToken });
+  const allCalendarCards = await fetchAllCalendarBoardCards({ writeToken });
 
   const calendarios = [];
   for (const card of allCalendarCards) {
@@ -2361,7 +2361,7 @@ async function fetchInboxCalendars({ writeToken }) {
 // manualmente na Goalfy sem esperar o TTL.
 async function fetchAllCalendarsWithPhaseUncached({ writeToken }) {
   const [allCalendarCards, clients] = await Promise.all([
-    fetchAllGoalfyCardsInBoard({ boardId: CARDS_CALENDAR_BOARD_ID, writeToken }),
+    fetchAllCalendarBoardCards({ writeToken }),
     fetchCardsClients({ writeToken }),
   ]);
   const clientsById = new Map(clients.map((client) => [client.id, client]));
