@@ -279,10 +279,12 @@ async function resolvePostFolderContent(folder) {
   const coverImage = images.length === 1 ? images[0] : images.find((f) => /capa/i.test(f.name)) || null;
 
   // Carrossel com vídeo no meio: vídeo + 2 ou mais imagens (sem contar a
-  // "capa") vira galeria mista, na ordem dos nomes dos arquivos. Com só uma
-  // imagem, continua sendo vídeo com capa (regra acima).
+  // "capa"), ou 2 ou mais vídeos (com ou sem imagens), vira galeria mista, na
+  // ordem dos nomes dos arquivos. Um único vídeo com só uma imagem continua
+  // sendo vídeo com capa (regra acima).
   const slideImages = images.filter((f) => !/capa/i.test(f.name));
-  const isMixedCarousel = Boolean(video) && slideImages.length >= 2;
+  const videoCount = mediaFiles.filter((f) => isVideo(f.mimeType)).length;
+  const isMixedCarousel = Boolean(video) && (slideImages.length >= 2 || videoCount >= 2);
   const mixedFiles = isMixedCarousel
     ? [...slideImages, ...mediaFiles.filter((f) => isVideo(f.mimeType))].sort((a, b) =>
         a.name.localeCompare(b.name, 'pt-BR'),

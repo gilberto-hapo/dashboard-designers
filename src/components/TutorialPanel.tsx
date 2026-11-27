@@ -68,6 +68,16 @@ export function TutorialPanel() {
 
         <SubSection title="Vídeo">
           <Tip>Se for vídeo, a imagem da capa precisa estar na mesma pasta do vídeo.</Tip>
+          <Tip>
+            Um vídeo com <strong>só uma imagem</strong> na pasta: a imagem vira a capa do vídeo (não aparece como
+            slide).
+          </Tip>
+          <Tip>
+            Para fazer um <strong>carrossel com vídeo</strong>, a pasta precisa ter 2 ou mais vídeos, ou 1 vídeo com 2
+            ou mais imagens. Os slides seguem a ordem dos nomes dos arquivos (ex: 01.png, 02.mp4, 03.mp4). Uma imagem
+            com <code className="rounded bg-muted px-1 py-0.5 text-xs">capa</code> no nome é usada como capa e não
+            entra como slide.
+          </Tip>
         </SubSection>
       </Section>
 
